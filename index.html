@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GT Fishing Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Exo+2:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#070b11;--bg2:#0c141f;--bg3:#101b2c;
+  --panel:#0e1622;--panel2:#152033;
+  --border:#1a3352;--border2:#26507e;
+  --accent:#00cfff;--accent2:#0080aa;
+  --gold:#f0b429;--gold2:#b88010;
+  --green:#00e676;--green2:#00a050;--red:#ff5168;--red2:#c0303f;
+  --gem:#a78bfa;--purple:#9d6bff;
+  --text:#e2effb;--text2:#9dbdd8;--text3:#6b91b2;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Exo 2',sans-serif;min-height:100vh;
+  background-image:radial-gradient(ellipse at 12% -5%,rgba(0,70,130,0.15) 0%,transparent 50%),
+  radial-gradient(ellipse at 90% 105%,rgba(80,40,140,0.10) 0%,transparent 50%);}
+body::before{content:'';position:fixed;inset:0;
+  background-image:linear-gradient(rgba(0,90,160,0.03) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(0,90,160,0.03) 1px,transparent 1px);
+  background-size:46px 46px;pointer-events:none;z-index:0;}
+.wrap{max-width:1140px;margin:0 auto;padding:1.75rem 1.25rem 3rem;position:relative;z-index:1;}
+
+/* HEADER */
+header{text-align:center;margin-bottom:1.75rem;}
+.hd-row{display:flex;align-items:center;justify-content:center;gap:11px;margin-bottom:4px;}
+.hd-icon{width:40px;height:40px;background:linear-gradient(135deg,var(--accent2),var(--accent));
+  border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;
+  box-shadow:0 0 22px rgba(0,207,255,0.25);}
+h1{font-family:'Rajdhani',sans-serif;font-size:2.2rem;font-weight:700;letter-spacing:3px;text-transform:uppercase;
+  background:linear-gradient(90deg,var(--accent),#9ff0ff,var(--gold));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.sub{font-family:'Share Tech Mono',monospace;font-size:0.78rem;color:var(--text3);letter-spacing:4px;text-transform:uppercase;}
+
+/* LAYOUT */
+.grid{display:grid;grid-template-columns:370px 1fr;gap:1.1rem;align-items:start;}
+@media(max-width:840px){.grid{grid-template-columns:1fr;}}
+
+/* PANEL */
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:1.05rem;position:relative;overflow:hidden;margin-bottom:1rem;}
+.panel:last-child{margin-bottom:0;}
+.panel::before{content:'';position:absolute;top:0;left:0;right:0;height:1.5px;
+  background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:0.5;}
+.panel.gpanel::before{background:linear-gradient(90deg,transparent,var(--gold),transparent);}
+
+.ptitle{font-family:'Rajdhani',sans-serif;font-size:0.82rem;font-weight:700;letter-spacing:3px;
+  text-transform:uppercase;color:var(--accent);margin-bottom:0.85rem;display:flex;align-items:center;gap:8px;}
+.ptitle::before{content:'';width:14px;height:2px;background:var(--accent);border-radius:2px;flex-shrink:0;}
+.ptitle.gt{color:var(--gold);}
+.ptitle.gt::before{background:var(--gold);}
+
+.cfg-grid{display:grid;gap:1rem;}
+.slabel{font-size:0.72rem;letter-spacing:2px;text-transform:uppercase;color:var(--text3);
+  font-family:'Rajdhani',sans-serif;font-weight:600;margin-bottom:0.45rem;}
+
+/* OPT BUTTONS */
+.opts{display:grid;gap:5px;}
+.obtn{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:8px 11px;
+  color:var(--text2);font-family:'Exo 2',sans-serif;font-size:0.85rem;cursor:pointer;
+  transition:all 0.14s;text-align:left;display:flex;align-items:center;gap:8px;}
+.obtn:hover{border-color:var(--border2);color:var(--text);background:var(--panel2);}
+.obtn.on{background:rgba(0,140,190,0.14);border-color:var(--accent);color:var(--accent);box-shadow:0 0 12px rgba(0,207,255,0.08);}
+.obtn.on.gon{background:rgba(240,180,41,0.11);border-color:var(--gold);color:var(--gold);box-shadow:0 0 12px rgba(240,180,41,0.08);}
+.obtn .tag{margin-left:auto;font-size:0.72rem;font-family:'Share Tech Mono',monospace;opacity:0.8;}
+.obtn .ico{min-width:17px;text-align:center;}
+
+.irow{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;}
+.irow:last-child{margin-bottom:0;}
+.ilabel{font-size:0.82rem;color:var(--text2);}
+
+/* TOGGLE */
+.trow{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);}
+.trow:last-child{border-bottom:none;}
+.tinfo{display:flex;flex-direction:column;}
+.tname{font-size:0.85rem;color:var(--text);}
+.tdesc{font-size:0.72rem;color:var(--text3);margin-top:2px;}
+.sw{position:relative;width:36px;height:19px;flex-shrink:0;}
+.sw input{opacity:0;width:0;height:0;}
+.sw-track{position:absolute;inset:0;background:var(--bg3);border:1px solid var(--border2);border-radius:19px;cursor:pointer;transition:0.18s;}
+.sw-track::before{content:'';position:absolute;width:13px;height:13px;left:2px;top:2px;background:var(--text3);border-radius:50%;transition:0.18s;}
+input:checked+.sw-track{background:rgba(0,140,190,0.25);border-color:var(--accent);}
+input:checked+.sw-track::before{transform:translateX(17px);background:var(--accent);box-shadow:0 0 6px rgba(0,207,255,0.6);}
+
+/* SLIDER */
+.rslider{width:100%;-webkit-appearance:none;height:4px;border-radius:2px;outline:none;
+  background:linear-gradient(90deg,var(--accent) var(--pct,100%),var(--bg3) var(--pct,100%));}
+.rslider::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:var(--accent);cursor:pointer;box-shadow:0 0 8px rgba(0,207,255,0.5);}
+.rbadge{font-family:'Share Tech Mono',monospace;font-size:0.78rem;background:rgba(0,140,190,0.15);border:1px solid var(--border2);border-radius:5px;padding:3px 9px;color:var(--accent);min-width:48px;text-align:center;flex-shrink:0;}
+.rbonus{font-size:0.75rem;color:var(--green);font-family:'Share Tech Mono',monospace;margin-top:4px;}
+
+/* NUMBER INPUT */
+.ni{background:var(--bg3);border:1px solid var(--border2);border-radius:6px;color:var(--gold);
+  font-family:'Share Tech Mono',monospace;font-size:0.9rem;padding:5px 8px;outline:none;text-align:center;-moz-appearance:textfield;}
+.ni::-webkit-outer-spin-button,.ni::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+.ni:focus{border-color:var(--gold);box-shadow:0 0 8px rgba(240,180,41,0.12);}
+.ni.w70{width:70px;}.ni.w90{width:92px;}
+.ni.ac{color:var(--accent);}.ni.ac:focus{border-color:var(--accent);box-shadow:0 0 8px rgba(0,207,255,0.12);}
+.psep{font-size:0.78rem;color:var(--text3);font-family:'Share Tech Mono',monospace;white-space:nowrap;}
+
+.div{height:1px;background:var(--border);margin:0.8rem 0;}
+.mode-btns{display:flex;gap:5px;margin-bottom:7px;}
+.mbtn{background:var(--bg3);border:1px solid var(--border);border-radius:5px;padding:4px 10px;font-size:0.72rem;color:var(--text3);font-family:'Share Tech Mono',monospace;cursor:pointer;transition:all 0.13s;}
+.mbtn.on{background:rgba(240,180,41,0.12);border-color:var(--gold);color:var(--gold);}
+
+/* PRICE ITEM ROW */
+.pirow{display:flex;align-items:center;gap:6px;margin-bottom:6px;}
+.pirow .pname{flex:1;font-size:0.8rem;color:var(--text2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.nfs-btn{background:var(--bg3);border:1px solid var(--border);color:var(--text3);border-radius:5px;padding:3px 8px;font-size:0.66rem;font-family:'Share Tech Mono',monospace;cursor:pointer;white-space:nowrap;transition:all 0.13s;}
+.nfs-btn.off{background:rgba(255,81,104,0.14);border-color:var(--red);color:var(--red);}
+
+/* ===== RESULT ===== */
+.rpanel{background:var(--panel);border:1px solid var(--border);border-radius:14px;overflow:hidden;position:relative;}
+.rpanel::before{content:'';position:absolute;top:0;left:0;right:0;height:1.5px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:0.55;}
+.rhead{padding:0.9rem 1.05rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.rtitle{font-family:'Rajdhani',sans-serif;font-size:0.82rem;letter-spacing:3px;text-transform:uppercase;color:var(--gold);display:flex;align-items:center;gap:8px;}
+.rtitle::before{content:'';width:14px;height:2px;background:var(--gold);border-radius:2px;}
+.blabel{font-family:'Share Tech Mono',monospace;font-size:0.75rem;color:var(--text3);}
+
+.chips{display:flex;align-items:center;gap:6px;padding:0.6rem 1.05rem;border-bottom:1px solid var(--border);flex-wrap:wrap;background:rgba(0,207,255,0.015);}
+.chip{font-family:'Share Tech Mono',monospace;font-size:0.73rem;padding:3px 8px;border-radius:4px;background:rgba(0,140,190,0.1);border:1px solid rgba(0,140,190,0.22);color:var(--accent);}
+.chip.g{background:rgba(240,180,41,0.1);border-color:rgba(240,180,41,0.22);color:var(--gold);}
+.chip.gr{background:rgba(0,230,118,0.08);border-color:rgba(0,230,118,0.2);color:var(--green);}
+.chip.gm{background:rgba(167,139,250,0.1);border-color:rgba(167,139,250,0.22);color:var(--gem);}
+
+/* HERO PROFIT */
+.hero{padding:1rem 1.05rem;border-bottom:1px solid var(--border);display:grid;grid-template-columns:1.4fr 0.85fr 0.85fr 1fr;gap:8px;}
+.hero-main{background:linear-gradient(135deg,rgba(0,230,118,0.08),rgba(0,160,80,0.03));border:1px solid rgba(0,230,118,0.25);border-radius:11px;padding:0.8rem 0.95rem;display:flex;flex-direction:column;justify-content:center;}
+.hero-main.neg{background:linear-gradient(135deg,rgba(255,81,104,0.08),rgba(192,48,63,0.03));border-color:rgba(255,81,104,0.28);}
+.hero-lbl{font-size:0.68rem;letter-spacing:2px;text-transform:uppercase;color:var(--text3);font-family:'Rajdhani',sans-serif;font-weight:600;margin-bottom:3px;}
+.hero-val{font-family:'Rajdhani',sans-serif;font-size:1.75rem;font-weight:700;line-height:1;color:var(--green);}
+.hero-val.neg{color:var(--red);}
+.hero-sub{font-size:0.7rem;color:var(--text2);font-family:'Share Tech Mono',monospace;margin-top:4px;}
+.hero-side{background:var(--bg3);border:1px solid var(--border);border-radius:11px;padding:0.7rem 0.85rem;display:flex;flex-direction:column;justify-content:center;}
+.hero-side .hs-lbl{font-size:0.66rem;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);font-family:'Rajdhani',sans-serif;font-weight:600;margin-bottom:3px;}
+.hero-side .hs-val{font-family:'Rajdhani',sans-serif;font-size:1.25rem;font-weight:700;}
+
+/* SCENARIO */
+.scen{padding:0.85rem 1.05rem;border-bottom:1px solid var(--border);}
+.scen-title{font-size:0.7rem;letter-spacing:2px;text-transform:uppercase;color:var(--text3);font-family:'Rajdhani',sans-serif;font-weight:600;margin-bottom:0.6rem;display:flex;align-items:center;gap:6px;}
+.scen-title::after{content:'';flex:1;height:1px;background:var(--border);}
+.scen-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;}
+.scen-card{border-radius:9px;padding:0.65rem 0.8rem;border:1px solid var(--border);background:var(--bg3);}
+.scen-card.worst{border-color:rgba(255,81,104,0.3);}
+.scen-card.exp{border-color:rgba(0,207,255,0.3);background:rgba(0,207,255,0.03);}
+.scen-card.best{border-color:rgba(0,230,118,0.3);}
+.scen-name{font-size:0.66rem;letter-spacing:1.5px;text-transform:uppercase;font-family:'Rajdhani',sans-serif;font-weight:600;margin-bottom:4px;}
+.scen-card.worst .scen-name{color:var(--red);}
+.scen-card.exp .scen-name{color:var(--accent);}
+.scen-card.best .scen-name{color:var(--green);}
+.scen-val{font-family:'Rajdhani',sans-serif;font-size:1.15rem;font-weight:700;color:var(--text);}
+.scen-sub{font-size:0.65rem;color:var(--text3);font-family:'Share Tech Mono',monospace;margin-top:2px;}
+
+/* STAT CARDS */
+.scards{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;padding:0.85rem 1.05rem;}
+.scard{background:var(--bg3);border:1px solid var(--border);border-radius:9px;padding:0.62rem 0.7rem;text-align:center;}
+.sc-lbl{font-size:0.66rem;letter-spacing:1.2px;text-transform:uppercase;color:var(--text3);font-family:'Rajdhani',sans-serif;font-weight:600;margin-bottom:4px;}
+.sc-val{font-family:'Rajdhani',sans-serif;font-size:1.2rem;font-weight:700;}
+.ac{color:var(--accent);}.go{color:var(--gold);}.re{color:var(--red);}.gr{color:var(--green);}.gm{color:var(--gem);}
+
+/* INCOME SPLIT */
+.isplit{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:0 1.05rem 0.85rem;}
+.icard{background:var(--bg3);border:1px solid var(--border);border-radius:9px;padding:0.65rem 0.85rem;}
+.ic-title{font-size:0.68rem;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);font-family:'Rajdhani',sans-serif;font-weight:600;margin-bottom:3px;}
+.ic-val{font-family:'Rajdhani',sans-serif;font-size:1.15rem;font-weight:700;}
+.ic-sub{font-size:0.68rem;color:var(--text2);font-family:'Share Tech Mono',monospace;margin-top:2px;}
+
+/* GEM CARD */
+.gem-card{margin:0 1.05rem 0.85rem;background:rgba(167,139,250,0.06);border:1px solid rgba(167,139,250,0.2);border-radius:10px;padding:0.65rem 0.95rem;display:flex;align-items:center;gap:12px;}
+.gem-icon{font-size:1.5rem;}
+.gem-val{font-family:'Rajdhani',sans-serif;font-size:1.4rem;font-weight:700;color:var(--gem);}
+.gem-sub{font-size:0.72rem;color:var(--text3);font-family:'Share Tech Mono',monospace;}
+
+/* TABLES */
+.ltable{padding:0.7rem 1.05rem;}
+.ltitle{font-family:'Rajdhani',sans-serif;font-size:0.74rem;letter-spacing:2px;text-transform:uppercase;color:var(--text3);font-weight:600;margin-bottom:0.55rem;display:flex;align-items:center;gap:6px;}
+.ltitle::after{content:'';flex:1;height:1px;background:var(--border);}
+.thead{display:grid;grid-template-columns:1fr 130px 50px 70px;gap:5px;padding:3px 7px;font-size:0.68rem;color:var(--text3);font-family:'Rajdhani',sans-serif;letter-spacing:1.2px;text-transform:uppercase;font-weight:600;}
+.thead .r{text-align:right;}
+.lrow{display:grid;grid-template-columns:1fr 130px 50px 70px;gap:5px;align-items:center;padding:6px 7px;border-radius:6px;transition:background 0.12s;font-size:0.83rem;}
+.lrow:hover{background:rgba(255,255,255,0.02);}
+.lname{color:var(--text);display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.df{background:var(--accent);}.di{background:var(--gold);}
+.range{text-align:right;font-family:'Share Tech Mono',monospace;font-size:0.74rem;color:var(--text3);}
+.range b{color:var(--accent);font-weight:400;}
+.range.gld b{color:var(--gold);}
+.lpct{text-align:right;font-family:'Share Tech Mono',monospace;font-size:0.74rem;color:var(--text3);}
+.lwl{text-align:right;font-family:'Share Tech Mono',monospace;font-size:0.78rem;color:var(--gold);}
+.minibar{height:4px;background:var(--bg3);border-radius:2px;overflow:hidden;margin-top:4px;width:100%;}
+.minibar-f{height:100%;border-radius:2px;}
+.bf{background:linear-gradient(90deg,var(--accent2),var(--accent));}
+.bi{background:linear-gradient(90deg,var(--gold2),var(--gold));}
+.badge{font-size:0.6rem;border-radius:3px;padding:1px 5px;font-family:'Share Tech Mono',monospace;}
+.bd-role{background:rgba(0,207,255,0.1);border:1px solid rgba(0,207,255,0.25);color:var(--accent);}
+.bd-perfect{background:rgba(240,180,41,0.1);border:1px solid rgba(240,180,41,0.25);color:var(--gold);}
+.bd-2set{background:rgba(106,144,176,0.12);border:1px solid rgba(106,144,176,0.25);color:var(--text3);}
+.bd-cv{font-size:0.58rem;}
+
+.trow-total{display:grid;grid-template-columns:1fr 130px 50px 70px;gap:5px;align-items:center;padding:7px 7px 2px;border-top:1px solid var(--border);margin-top:4px;font-family:'Rajdhani',sans-serif;}
+.trow-total .tt-name{font-size:0.74rem;color:var(--text2);letter-spacing:1px;text-transform:uppercase;font-weight:600;}
+.trow-total .tt-lb{text-align:right;font-family:'Share Tech Mono',monospace;font-size:0.8rem;color:var(--accent);font-weight:400;}
+.trow-total .tt-wl{text-align:right;font-family:'Share Tech Mono',monospace;font-size:0.8rem;color:var(--gold);}
+
+.nfs-tag{font-size:0.6rem;background:rgba(255,81,104,0.12);border:1px solid rgba(255,81,104,0.3);color:var(--red);border-radius:3px;padding:1px 5px;font-family:'Share Tech Mono',monospace;}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;padding:0.7rem 1.05rem 0.95rem;border-top:1px solid var(--border);}
+.lg-item{display:flex;align-items:center;gap:5px;font-size:0.68rem;color:var(--text3);font-family:'Share Tech Mono',monospace;}
+.lg-sw{width:9px;height:9px;border-radius:2px;}
+.fnote{font-size:0.72rem;color:var(--text3);font-family:'Share Tech Mono',monospace;text-align:center;padding:0.5rem 1.05rem 0.9rem;line-height:1.5;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="hd-row"><div class="hd-icon">🎣</div><h1>GT Fish Calc</h1></div>
+  <div class="sub">Growtopia · Fishing Yield &amp; Profit Analytics</div>
+</header>
+
+<div class="grid">
+<!-- LEFT -->
+<div>
+  <!-- PRICING -->
+  <div class="panel gpanel">
+    <div class="ptitle gt">Harga &amp; Biaya</div>
+
+    <div class="slabel">Jumlah Bait (sesi)</div>
+    <div class="irow">
+      <input type="number" class="ni w90 ac" id="baitCount" value="200" min="1" oninput="calc()">
+      <span class="psep">bait per sesi</span>
+    </div>
+
+    <div class="div"></div>
+
+    <div class="slabel">Shrimp Lure — harga bait</div>
+    <div class="mode-btns">
+      <button class="mbtn on" id="baitModeA" onclick="setBaitMode('perWL')">N bait / 1 WL</button>
+      <button class="mbtn" id="baitModeB" onclick="setBaitMode('per1')">1 bait = N WL</button>
+    </div>
+    <div class="irow">
+      <input type="number" class="ni w90" id="baitPriceVal" value="100" min="0" step="0.01" oninput="calc()">
+      <span class="psep" id="baitPriceSuffix">bait / 1 WL</span>
+    </div>
+
+    <div class="div"></div>
+
+    <div class="slabel">Harga ikan (lb → WL)</div>
+    <div class="irow">
+      <input type="number" class="ni w90" id="fishPriceVal" value="100" min="0" step="0.1" oninput="calc()">
+      <span class="psep">lb / 1 WL</span>
+    </div>
+
+    <div class="div"></div>
+
+    <div class="slabel">Harga item · klik NFS = not for sale</div>
+    <div id="itemPriceList"></div>
+  </div>
+
+  <!-- SETUP -->
+  <div class="panel">
+    <div class="ptitle">Setup</div>
+    <div class="cfg-grid">
+      <div>
+        <div class="slabel">Rod</div>
+        <div class="opts" id="rodOpts">
+          <button class="obtn on" data-rod="licorice" onclick="setRod(this)"><span class="ico">🎣</span>Licorice Rod<span class="tag">2× speed</span></button>
+          <button class="obtn" data-rod="goldenrod" onclick="setRod(this)"><span class="ico">🏆</span>Goldenrod<span class="tag">+25% size</span></button>
+          <button class="obtn" data-rod="exquisite" onclick="setRod(this)"><span class="ico">✨</span>Exquisite Anomarod<span class="tag">+10% size</span></button>
+        </div>
+      </div>
+      <div class="div" style="margin:0.2rem 0;"></div>
+      <div>
+        <div class="slabel">Extras</div>
+        <div class="trow">
+          <div class="tinfo"><span class="tname">🦺 Mega-Hooky Vest</span><span class="tdesc">~4% chance → 2× fish size</span></div>
+          <label class="sw"><input type="checkbox" id="vestToggle" checked onchange="calc()"><span class="sw-track"></span></label>
+        </div>
+        <div class="trow">
+          <div class="tinfo"><span class="tname">🧪 Guild Potion - Big Fish</span><span class="tdesc">10% chance → 2× fish size</span></div>
+          <label class="sw"><input type="checkbox" id="potionToggle" onchange="calc()"><span class="sw-track"></span></label>
+        </div>
+      </div>
+      <div class="div" style="margin:0.2rem 0;"></div>
+      <div>
+        <div class="slabel">Food Buff</div>
+        <div class="opts" id="foodOpts">
+          <button class="obtn gon on" data-food="none" onclick="setFood(this)"><span class="ico">🚫</span>No Food<span class="tag">—</span></button>
+          <button class="obtn" data-food="taco" onclick="setFood(this)"><span class="ico">🌮</span>Homemade Fish Taco<span class="tag">+1gem/5lb</span></button>
+          <button class="obtn" data-food="chips" onclick="setFood(this)"><span class="ico">🍟</span>Beer-Battered Fish &amp; Chips<span class="tag">+5% size</span></button>
+        </div>
+      </div>
+      <div class="div" style="margin:0.2rem 0;"></div>
+      <div>
+        <div class="slabel">Angler's Almanac (Role Level)</div>
+        <div class="irow">
+          <input type="range" min="0" max="10" step="2" value="10" class="rslider" id="roleSlider" oninput="updateRole(this)" style="flex:1;">
+          <div class="rbadge" id="roleBadge">Lvl 10</div>
+        </div>
+        <div class="rbonus" id="roleBonus">+3% catch size</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RIGHT -->
+<div class="rpanel">
+  <div class="rhead">
+    <div class="rtitle">Analisis Hasil</div>
+    <div class="blabel" id="baitLabel">per 200 bait</div>
+  </div>
+
+  <div class="chips" id="chipsBar"></div>
+
+  <!-- HERO -->
+  <div class="hero" id="heroWrap">
+    <div class="hero-main" id="heroMain">
+      <div class="hero-lbl">Net Profit (expected)</div>
+      <div class="hero-val" id="heroNet">—</div>
+      <div class="hero-sub" id="heroNetSub"></div>
+    </div>
+    <div class="hero-side">
+      <div class="hs-lbl">ROI</div>
+      <div class="hs-val" id="heroROI">—</div>
+    </div>
+    <div class="hero-side">
+      <div class="hs-lbl">Profit / bait</div>
+      <div class="hs-val" id="heroPPB">—</div>
+    </div>
+    <div class="hero-side">
+      <div class="hs-lbl">Break-even bait</div>
+      <div class="hs-val" id="beVal" style="font-size:0.95rem;color:var(--text2);">—</div>
+    </div>
+  </div>
+
+  <!-- SCENARIO -->
+  <div class="scen">
+    <div class="scen-title">Skenario Profit (berdasarkan range data)</div>
+    <div class="scen-grid">
+      <div class="scen-card worst"><div class="scen-name">Worst</div><div class="scen-val" id="scWorst">—</div><div class="scen-sub">min lb &amp; item</div></div>
+      <div class="scen-card exp"><div class="scen-name">Expected</div><div class="scen-val" id="scExp">—</div><div class="scen-sub">rata-rata</div></div>
+      <div class="scen-card best"><div class="scen-name">Best</div><div class="scen-val" id="scBest">—</div><div class="scen-sub">max lb &amp; item</div></div>
+    </div>
+  </div>
+
+  <!-- STAT CARDS -->
+  <div class="scards">
+    <div class="scard"><div class="sc-lbl">Total lb</div><div class="sc-val ac" id="totLb">—</div></div>
+    <div class="scard"><div class="sc-lbl">Total Item</div><div class="sc-val go" id="totItem">—</div></div>
+    <div class="scard"><div class="sc-lbl">Revenue</div><div class="sc-val gr" id="totRev">—</div></div>
+    <div class="scard"><div class="sc-lbl">Biaya Bait</div><div class="sc-val re" id="baitCost">—</div></div>
+  </div>
+
+  <!-- INCOME SPLIT -->
+  <div class="isplit">
+    <div class="icard"><div class="ic-title">Income Ikan</div><div class="ic-val ac" id="fishInc">—</div><div class="ic-sub" id="fishIncSub"></div></div>
+    <div class="icard"><div class="ic-title">Income Item</div><div class="ic-val go" id="itemInc">—</div><div class="ic-sub" id="itemIncSub"></div></div>
+  </div>
+
+  <!-- GEM -->
+  <div class="gem-card" id="gemCard" style="display:none;">
+    <div class="gem-icon">💎</div>
+    <div><div class="gem-val" id="gemTot">0</div><div class="gem-sub" id="gemSub"></div></div>
+  </div>
+
+  <!-- FISH TABLE -->
+  <div class="ltable">
+    <div class="ltitle">Ikan — berat (lb)</div>
+    <div class="thead"><div>Nama</div><div class="r">min ~ avg ~ max</div><div class="r">%</div><div class="r">≈ WL</div></div>
+    <div id="fishRows"></div>
+    <div class="trow-total"><div class="tt-name">Total</div><div class="tt-lb" id="ttFishLb"></div><div></div><div class="tt-wl" id="ttFishWl"></div></div>
+  </div>
+
+  <!-- ITEM TABLE -->
+  <div class="ltable" style="padding-top:0;">
+    <div class="ltitle">Item — jumlah</div>
+    <div class="thead"><div>Nama</div><div class="r">min ~ avg ~ max</div><div class="r">%</div><div class="r">≈ WL</div></div>
+    <div id="itemRows"></div>
+    <div class="trow-total"><div class="tt-name">Total item value</div><div></div><div></div><div class="tt-wl" id="ttItemWl"></div></div>
+  </div>
+
+  <div class="legend" id="legend"></div>
+</div>
+</div>
+</div>
+
+<script>
+/* ===== DATA — angka ikan = total lb per 200 bait; item = jumlah per 200 bait ===== */
+function stat(sets){
+  const avg=sets.reduce((a,v)=>a+v,0)/sets.length;
+  const min=Math.min(...sets), max=Math.max(...sets);
+  const variance=sets.reduce((a,v)=>a+(v-avg)**2,0)/sets.length;
+  const cv=avg>0?Math.sqrt(variance)/avg:0; // coefficient of variation
+  return {avg,min,max,cv,n:sets.length};
+}
+const FISH=[
+  {name:'Whale',      sets:[1893,1226,1056,1433,1407]},
+  {name:'Sand Shark', sets:[1371,2014,802,2269,622]},
+  {name:'Sunfish',    sets:[1125,1080,1082,1231,990]},
+  {name:'Mahi Mahi',  sets:[844,632,973,660,724]},
+  {name:'Gar',        sets:[425,396,732,977,571]},
+].map(d=>({...d,...stat(d.sets)}));
+
+const ITEMS=[
+  {name:'Lobster Trap',      sets:[17,9,15,12,8], pid:'pLobster',  type:'normal',  ic:'🦞'},
+  {name:'Mint',              sets:[8,6,7,9,9],    pid:'pMint',     type:'role',    ic:'🌿'},
+  {name:'Vile Vial',         sets:[1,0,1,0,1],    pid:'pVial',     type:'perfect', ic:'🧪'},
+  {name:'Fishnet Stockings', sets:[15,10],         pid:'pFishnet',  type:'2set',    ic:'🧦'},
+  {name:'Seaweed',           sets:[16,11],         pid:'pSeaweed',  type:'2set',    ic:'🌱'},
+  {name:'Great White Shark', sets:[10,8],          pid:'pGWS',      type:'2set',    ic:'🦈'},
+  {name:'Jellyfish',         sets:[13,22],         pid:'pJelly',    type:'2set',    ic:'🪼'},
+  {name:'E-Z Rod',           sets:[15,20],         pid:'pEZRod',    type:'2set',    ic:'🎣'},
+  {name:'Electric Eel',      sets:[10,14],         pid:'pEel',      type:'2set',    ic:'🐍'},
+  {name:'Shield Fragment',   sets:[9,18],          pid:'pShield',   type:'2set',    ic:'🛡'},
+  {name:'Fish Wall Mount',   sets:[10,12],         pid:'pMount',    type:'2set',    ic:'🖼'},
+  {name:'Fishing Stool',     sets:[13,16],         pid:'pStool',    type:'2set',    ic:'🪑'},
+  {name:'Whizmo Gizmo',      sets:[0,0,0,0,0],     pid:'pWhizmo',   type:'rare',    ic:'🎡'},
+].map(d=>({...d,...stat(d.sets)}));
+
+// Whizmo: 0 drop dari 1000 bait. Rule of three → batas atas ~3/1000 per bait = 0.6 per 200.
+// estimasi konservatif: avg ~0.3 per 200, max 0.6 per 200
+const whz=ITEMS.find(d=>d.name==='Whizmo Gizmo');
+if(whz){ whz.min=0; whz.avg=0.3; whz.max=0.6; whz.cv=1.0; whz.rare=true; }
+
+const NODATA=[];
+const FISH_AVG=FISH.reduce((a,d)=>a+d.avg,0);
+const ITEM_AVG=ITEMS.reduce((a,d)=>a+d.avg,0);
+const TOT_AVG=FISH_AVG+ITEM_AVG;
+const ROLE_MAP={0:0,2:0.5,4:1,6:1.5,8:2,10:3};
+
+const nfs={}; ITEMS.forEach(d=>nfs[d.pid]=false);
+let rod='licorice', food='none', baitMode='perWL';
+
+/* ===== HELPERS ===== */
+const f1=n=>n.toLocaleString('id-ID',{maximumFractionDigits:1});
+const f0=n=>Math.round(n).toLocaleString('id-ID');
+function fwl(n){
+  const neg=n<0, a=Math.abs(n), s=neg?'-':'';
+  if(a>=100000){const bgl=Math.floor(a/100000),r=a%100000,dl=Math.floor(r/100),wl=Math.round(r%100);let o=bgl+'BGL';if(dl)o+=' '+dl+'DL';if(wl)o+=' '+wl+'WL';return s+o;}
+  if(a>=100){const dl=Math.floor(a/100),wl=Math.round(a%100);let o=dl+'DL';if(wl)o+=' '+wl+'WL';return s+o;}
+  return s+a.toFixed(1)+' WL';
+}
+function cvBadge(cv){
+  if(cv<0.15) return `<span class="badge bd-cv" style="background:rgba(0,230,118,0.1);border:1px solid rgba(0,230,118,0.25);color:var(--green);">stabil</span>`;
+  if(cv<0.4)  return `<span class="badge bd-cv" style="background:rgba(240,180,41,0.1);border:1px solid rgba(240,180,41,0.25);color:var(--gold);">sedang</span>`;
+  return `<span class="badge bd-cv" style="background:rgba(255,81,104,0.1);border:1px solid rgba(255,81,104,0.25);color:var(--red);">volatil</span>`;
+}
+
+/* ===== UI HANDLERS ===== */
+function setRod(b){document.querySelectorAll('#rodOpts .obtn').forEach(x=>x.classList.remove('on','gon'));b.classList.add('on');rod=b.dataset.rod;calc();}
+function setFood(b){document.querySelectorAll('#foodOpts .obtn').forEach(x=>x.classList.remove('on','gon'));b.classList.add('on','gon');food=b.dataset.food;calc();}
+function setBaitMode(m){baitMode=m;document.getElementById('baitModeA').classList.toggle('on',m==='perWL');document.getElementById('baitModeB').classList.toggle('on',m==='per1');document.getElementById('baitPriceSuffix').textContent=m==='perWL'?'bait / 1 WL':'WL / 1 bait';calc();}
+function updateRole(el){const v=+el.value;el.style.setProperty('--pct',(v/10*100)+'%');document.getElementById('roleBadge').textContent='Lvl '+v;const b=ROLE_MAP[v]||0;document.getElementById('roleBonus').textContent=b>0?'+'+b+'% catch size':'No bonus';calc();}
+function toggleNFS(pid){nfs[pid]=!nfs[pid];buildPriceList();calc();}
+
+function buildPriceList(){
+  document.getElementById('itemPriceList').innerHTML=ITEMS.map(d=>{
+    const off=nfs[d.pid];
+    return `<div class="pirow">
+      <span class="pname" style="${off?'opacity:0.4;':''}">${d.ic} ${d.name}</span>
+      <input type="number" class="ni w70" id="${d.pid}" value="0" min="0" step="0.1" oninput="calc()" ${off?'disabled style="opacity:0.4;"':''}>
+      <span class="psep" style="${off?'opacity:0.4;':''}">WL</span>
+      <button class="nfs-btn ${off?'off':''}" onclick="toggleNFS('${d.pid}')">${off?'NFS ✕':'NFS'}</button>
+    </div>`;
+  }).join('');
+}
+
+/* ===== CORE CALC ===== */
+function calc(){
+  const bait=Math.max(1,parseInt(document.getElementById('baitCount').value)||200);
+  const vest=document.getElementById('vestToggle').checked;
+  const potion=document.getElementById('potionToggle').checked;
+  const roleV=+document.getElementById('roleSlider').value;
+  const roleBonus=ROLE_MAP[roleV]||0;
+  const scale=bait/200;
+
+  // size multiplier relative to baseline (data dikumpulkan: Licorice + MHV on + Role10)
+  let rodSz=1, rodChip='';
+  if(rod==='goldenrod'){rodSz=1.25;rodChip='+25% size';}
+  if(rod==='exquisite'){rodSz=1.10;rodChip='+10% size';}
+  if(rod==='licorice'){rodChip='2× speed';}
+  const foodSz=food==='chips'?1.05:1;
+  const roleSz=1+((roleBonus-3)/100);
+  const vestSz=vest?1:(1/1.04);
+  const potionSz=potion?1.10:1;
+  const sizeMult=rodSz*foodSz*roleSz*vestSz*potionSz;
+
+  // bait cost
+  const bpv=parseFloat(document.getElementById('baitPriceVal').value)||0;
+  const baitCost=baitMode==='perWL'?(bpv>0?bait/bpv:0):bait*bpv;
+
+  // fish lb (avg/min/max)
+  const fpv=parseFloat(document.getElementById('fishPriceVal').value)||0;
+  let lbAvg=0,lbMin=0,lbMax=0;
+  FISH.forEach(d=>{lbAvg+=d.avg*scale*sizeMult;lbMin+=d.min*scale*sizeMult;lbMax+=d.max*scale*sizeMult;});
+  const fishIncAvg=fpv>0?lbAvg/fpv:0, fishIncMin=fpv>0?lbMin/fpv:0, fishIncMax=fpv>0?lbMax/fpv:0;
+
+  // item income avg/min/max (skip NFS)
+  let itemIncAvg=0,itemIncMin=0,itemIncMax=0,itemCnt=0;
+  ITEMS.forEach(d=>{
+    itemCnt+=d.avg*scale;
+    if(nfs[d.pid])return;
+    const pr=parseFloat(document.getElementById(d.pid)?.value)||0;
+    itemIncAvg+=d.avg*scale*pr; itemIncMin+=d.min*scale*pr; itemIncMax+=d.max*scale*pr;
+  });
+
+  const revAvg=fishIncAvg+itemIncAvg;
+  const netAvg=revAvg-baitCost;
+  const netMin=(fishIncMin+itemIncMin)-baitCost;
+  const netMax=(fishIncMax+itemIncMax)-baitCost;
+  const roi=baitCost>0?(netAvg/baitCost*100):0;
+  const ppb=netAvg/bait;
+
+  // ===== RENDER =====
+  document.getElementById('baitLabel').textContent='per '+bait.toLocaleString()+' bait';
+
+  // hero
+  const heroMain=document.getElementById('heroMain');
+  const heroNet=document.getElementById('heroNet');
+  heroMain.classList.toggle('neg',netAvg<0);
+  heroNet.classList.toggle('neg',netAvg<0);
+  heroNet.textContent=fwl(netAvg);
+  document.getElementById('heroNetSub').textContent=(netAvg>=0?'✓ untung ':'✗ rugi ')+fwl(Math.abs(netAvg))+' / sesi';
+  const roiEl=document.getElementById('heroROI');
+  roiEl.textContent=(roi>=0?'+':'')+f1(roi)+'%';
+  roiEl.style.color=roi>=0?'var(--green)':'var(--red)';
+  const ppbEl=document.getElementById('heroPPB');
+  ppbEl.textContent=fwl(ppb);
+  ppbEl.style.color=ppb>=0?'var(--accent)':'var(--red)';
+
+  // scenario
+  const scW=document.getElementById('scWorst'), scE=document.getElementById('scExp'), scB=document.getElementById('scBest');
+  scW.textContent=fwl(netMin); scW.style.color=netMin>=0?'var(--text)':'var(--red)';
+  scE.textContent=fwl(netAvg); scE.style.color=netAvg>=0?'var(--text)':'var(--red)';
+  scB.textContent=fwl(netMax); scB.style.color=netMax>=0?'var(--text)':'var(--red)';
+
+  // stat cards
+  document.getElementById('totLb').textContent=f0(lbAvg)+' lb';
+  document.getElementById('totItem').textContent=f1(itemCnt);
+  document.getElementById('totRev').textContent=fwl(revAvg);
+  document.getElementById('baitCost').textContent=fwl(baitCost);
+
+  // income split
+  document.getElementById('fishInc').textContent=fwl(fishIncAvg);
+  document.getElementById('fishIncSub').textContent=f0(lbAvg)+' lb';
+  document.getElementById('itemInc').textContent=fwl(itemIncAvg);
+  const nfsCount=Object.values(nfs).filter(Boolean).length;
+  document.getElementById('itemIncSub').textContent=f1(itemCnt)+' item'+(nfsCount?' · '+nfsCount+' NFS':'');
+
+  // gems
+  const gc=document.getElementById('gemCard');
+  if(food==='taco'){
+    gc.style.display='flex';
+    const gems=Math.floor(lbAvg/5);
+    document.getElementById('gemTot').textContent=f0(gems)+' Gems';
+    document.getElementById('gemSub').textContent=f0(lbAvg)+' lb ÷ 5 (buff 30 menit)';
+  } else gc.style.display='none';
+
+  // chips
+  const chips=[];
+  if(rodChip)chips.push({t:rodChip,c:''});
+  if(food==='chips')chips.push({t:'+5% size',c:'g'});
+  if(food==='taco')chips.push({t:'+1gem/5lb',c:'gm'});
+  if(vest)chips.push({t:'MHV 4%→2×',c:'gr'});
+  if(potion)chips.push({t:'Potion 10%→2×',c:'gr'});
+  if(roleBonus>0)chips.push({t:'Role +'+roleBonus+'%',c:''});
+  chips.push({t:'size ×'+sizeMult.toFixed(3),c:'gr'});
+  document.getElementById('chipsBar').innerHTML=chips.map(c=>`<span class="chip ${c.c}">${c.t}</span>`).join('');
+
+  // fish rows
+  const maxF=Math.max(...FISH.map(d=>d.avg));
+  document.getElementById('fishRows').innerHTML=FISH.map(d=>{
+    const a=d.avg*scale*sizeMult, mn=d.min*scale*sizeMult, mx=d.max*scale*sizeMult;
+    const pct=(d.avg/TOT_AVG*100).toFixed(1);
+    const bw=(d.avg/maxF*100).toFixed(1);
+    const wl=fpv>0?fwl(a/fpv):'—';
+    return `<div class="lrow">
+      <div><div class="lname"><span class="dot df"></span>${d.name} ${cvBadge(d.cv)}</div><div class="minibar"><div class="minibar-f bf" style="width:${bw}%"></div></div></div>
+      <div class="range">${f0(mn)} ~ <b>${f0(a)}</b> ~ ${f0(mx)}</div>
+      <div class="lpct">${pct}%</div>
+      <div class="lwl">${wl}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('ttFishLb').textContent=f0(lbAvg)+' lb';
+  document.getElementById('ttFishWl').textContent=fpv>0?fwl(lbAvg/fpv):'—';
+
+  // item rows
+  const maxI=Math.max(...ITEMS.map(d=>d.avg));
+  document.getElementById('itemRows').innerHTML=ITEMS.map(d=>{
+    const a=d.avg*scale, mn=d.min*scale, mx=d.max*scale;
+    const pct=(d.avg/TOT_AVG*100).toFixed(2);
+    const bw=(d.avg/maxI*100).toFixed(1);
+    const off=nfs[d.pid];
+    const pr=parseFloat(document.getElementById(d.pid)?.value)||0;
+    const wl=off?'<span class="nfs-tag">NFS</span>':fwl(a*pr);
+    let badge='';
+    if(d.type==='role')badge=`<span class="badge bd-role">role 9+</span>`;
+    if(d.type==='perfect')badge=`<span class="badge bd-perfect">perfect</span>`;
+    if(d.type==='2set')badge=`<span class="badge bd-2set">2 set</span>`;
+    if(d.type==='rare')badge=`<span class="badge" style="background:rgba(157,107,255,0.12);border:1px solid rgba(157,107,255,0.3);color:var(--purple);">ultra rare</span>`;
+    const rangeTxt = d.rare
+      ? `0 ~ <b>~${f1(a)}</b> ~ ${f1(mx)}`
+      : `${f0(mn)} ~ <b>${f1(a)}</b> ~ ${f0(mx)}`;
+    return `<div class="lrow" style="${off?'opacity:0.4;':''}">
+      <div><div class="lname"><span class="dot di"></span>${d.name} ${badge} ${cvBadge(d.cv)}</div><div class="minibar"><div class="minibar-f bi" style="width:${off?0:bw}%"></div></div></div>
+      <div class="range gld">${rangeTxt}</div>
+      <div class="lpct">${pct}%</div>
+      <div class="lwl">${wl}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('ttItemWl').textContent=fwl(itemIncAvg);
+
+  // footnote removed per request
+
+  // break-even: harga bait maksimal supaya tidak rugi (revenue = baitCost)
+  // perWL mode: minimal bait/WL = bait / revenue ; per1 mode: max WL/bait = revenue / bait
+  let beTxt='—';
+  if(revAvg>0){
+    if(baitMode==='perWL'){
+      const beBaitPerWL=bait/revAvg; // di bawah ini = rugi
+      beTxt='≥ '+f1(beBaitPerWL)+' bait/WL';
+    } else {
+      const beWlPerBait=revAvg/bait;
+      beTxt='≤ '+f1(beWlPerBait)+' WL/bait';
+    }
+  }
+  document.getElementById('beVal').textContent=beTxt;
+
+  // legend
+  document.getElementById('legend').innerHTML=
+    `<span class="lg-item"><span class="lg-sw" style="background:var(--accent)"></span>ikan (lb)</span>`+
+    `<span class="lg-item"><span class="lg-sw" style="background:var(--gold)"></span>item (qty)</span>`+
+    `<span class="lg-item"><span class="lg-sw" style="background:var(--green)"></span>stabil CV&lt;15%</span>`+
+    `<span class="lg-item"><span class="lg-sw" style="background:var(--gold)"></span>sedang CV&lt;40%</span>`+
+    `<span class="lg-item"><span class="lg-sw" style="background:var(--red)"></span>volatil CV≥40%</span>`+
+    `<span class="lg-item">Data: 5×200 bait · item baru 2 set · Whizmo est. rule-of-three</span>`;
+}
+
+// INIT
+buildPriceList();
+document.getElementById('roleSlider').style.setProperty('--pct','100%');
+calc();
+</script>
+</body>
+</html>
