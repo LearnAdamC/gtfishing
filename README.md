@@ -1,1 +1,1 @@
-# gtfishing
+# gtfishing - bait: shrimp
