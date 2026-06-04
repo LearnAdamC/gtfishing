@@ -229,7 +229,7 @@ input:checked+.sw-track::before{transform:translateX(17px);background:var(--acce
 
     <div class="slabel">Jumlah Bait (sesi)</div>
     <div class="irow">
-      <input type="number" class="ni w90 ac" id="baitCount" value="200" min="1" oninput="calc()">
+      <input type="number" class="ni w90 ac" id="baitCount" value="0" min="0" oninput="calc()">
       <span class="psep">bait per sesi</span>
     </div>
 
@@ -241,7 +241,7 @@ input:checked+.sw-track::before{transform:translateX(17px);background:var(--acce
       <button class="mbtn" id="baitModeB" onclick="setBaitMode('per1')">1 bait = N WL</button>
     </div>
     <div class="irow">
-      <input type="number" class="ni w90" id="baitPriceVal" value="100" min="0" step="0.01" oninput="calc()">
+      <input type="number" class="ni w90" id="baitPriceVal" value="0" min="0" step="0.01" oninput="calc()">
       <span class="psep" id="baitPriceSuffix">bait / 1 WL</span>
     </div>
 
@@ -249,7 +249,7 @@ input:checked+.sw-track::before{transform:translateX(17px);background:var(--acce
 
     <div class="slabel">Harga ikan (lb → WL)</div>
     <div class="irow">
-      <input type="number" class="ni w90" id="fishPriceVal" value="100" min="0" step="0.1" oninput="calc()">
+      <input type="number" class="ni w90" id="fishPriceVal" value="0" min="0" step="0.1" oninput="calc()">
       <span class="psep">lb / 1 WL</span>
     </div>
 
@@ -368,7 +368,7 @@ input:checked+.sw-track::before{transform:translateX(17px);background:var(--acce
   <!-- FISH TABLE -->
   <div class="ltable">
     <div class="ltitle">Ikan — berat (lb)</div>
-    <div class="thead"><div>Nama</div><div class="r">min ~ avg ~ max</div><div class="r">%</div><div class="r">≈ WL</div></div>
+    <div class="thead"><div>Nama</div><div class="r">Rentang Hasil</div><div class="r">%</div><div class="r">≈ WL</div></div>
     <div id="fishRows"></div>
     <div class="trow-total"><div class="tt-name">Total</div><div class="tt-lb" id="ttFishLb"></div><div></div><div class="tt-wl" id="ttFishWl"></div></div>
   </div>
@@ -376,7 +376,7 @@ input:checked+.sw-track::before{transform:translateX(17px);background:var(--acce
   <!-- ITEM TABLE -->
   <div class="ltable" style="padding-top:0;">
     <div class="ltitle">Item — jumlah</div>
-    <div class="thead"><div>Nama</div><div class="r">min ~ avg ~ max</div><div class="r">%</div><div class="r">≈ WL</div></div>
+    <div class="thead"><div>Nama</div><div class="r">Rentang Hasil</div><div class="r">%</div><div class="r">≈ WL</div></div>
     <div id="itemRows"></div>
     <div class="trow-total"><div class="tt-name">Total item value</div><div></div><div></div><div class="tt-wl" id="ttItemWl"></div></div>
   </div>
@@ -387,14 +387,33 @@ input:checked+.sw-track::before{transform:translateX(17px);background:var(--acce
 </div>
 
 <script>
-/* ===== DATA — angka ikan = total lb per 200 bait; item = jumlah per 200 bait ===== */
+/* ===== STATISTIK ===== 
+   Model: tiap sesi 200 bait = 1 sampel iid dgn mean μ & std σ (per 200).
+   Untuk N bait → k=N/200 sesi. Total ~ Σ k sampel iid:
+     expected = μ·k
+     std(total) = σ·√k        (varians dijumlah → std skala √k)
+   Confidence interval menyempit relatif seiring k naik (law of large numbers):
+     spread relatif = (σ·√k)/(μ·k) = CV/√k  → makin banyak bait makin presisi.
+*/
 function stat(sets){
-  const avg=sets.reduce((a,v)=>a+v,0)/sets.length;
-  const min=Math.min(...sets), max=Math.max(...sets);
-  const variance=sets.reduce((a,v)=>a+(v-avg)**2,0)/sets.length;
-  const cv=avg>0?Math.sqrt(variance)/avg:0; // coefficient of variation
-  return {avg,min,max,cv,n:sets.length};
+  const n=sets.length;
+  const mean=sets.reduce((a,v)=>a+v,0)/n;
+  // sample variance (Bessel n-1) bila n>1, else 0
+  const variance=n>1?sets.reduce((a,v)=>a+(v-mean)**2,0)/(n-1):0;
+  const sd=Math.sqrt(variance);
+  const cv=mean>0?sd/mean:0;
+  return {mean,sd,cv,n,sMin:Math.min(...sets),sMax:Math.max(...sets)};
 }
+const Z90=1.645; // confidence ~90% dua sisi
+
+// proyeksi total utk k sesi: {exp, lo, hi} dgn CI, lo di-clamp ≥0
+function project(d,k){
+  const exp=d.mean*k;
+  const sdTot=d.sd*Math.sqrt(k);
+  const half=Z90*sdTot;
+  return {exp,lo:Math.max(0,exp-half),hi:exp+half,sdTot};
+}
+
 const FISH=[
   {name:'Whale',      sets:[1893,1226,1056,1433,1407]},
   {name:'Sand Shark', sets:[1371,2014,802,2269,622]},
@@ -419,14 +438,14 @@ const ITEMS=[
   {name:'Whizmo Gizmo',      sets:[0,0,0,0,0],     pid:'pWhizmo',   type:'rare',    ic:'🎡'},
 ].map(d=>({...d,...stat(d.sets)}));
 
-// Whizmo: 0 drop dari 1000 bait. Rule of three → batas atas ~3/1000 per bait = 0.6 per 200.
-// estimasi konservatif: avg ~0.3 per 200, max 0.6 per 200
+// Whizmo: 0 dari 1000 bait → rule of three. p̂_max ≈ 3/1000 per bait.
+// per 200 bait: mean efektif ~0.3, sd disetel agar hi≈0.6 di k=1 (1 per ~330 bait worst-case).
 const whz=ITEMS.find(d=>d.name==='Whizmo Gizmo');
-if(whz){ whz.min=0; whz.avg=0.3; whz.max=0.6; whz.cv=1.0; whz.rare=true; }
+if(whz){ whz.mean=0.3; whz.sd=0.3/Z90; whz.cv=1.0; whz.rare=true; }
 
 const NODATA=[];
-const FISH_AVG=FISH.reduce((a,d)=>a+d.avg,0);
-const ITEM_AVG=ITEMS.reduce((a,d)=>a+d.avg,0);
+const FISH_AVG=FISH.reduce((a,d)=>a+d.mean,0);
+const ITEM_AVG=ITEMS.reduce((a,d)=>a+d.mean,0);
 const TOT_AVG=FISH_AVG+ITEM_AVG;
 const ROLE_MAP={0:0,2:0.5,4:1,6:1.5,8:2,10:3};
 
@@ -469,7 +488,7 @@ function buildPriceList(){
 
 /* ===== CORE CALC ===== */
 function calc(){
-  const bait=Math.max(1,parseInt(document.getElementById('baitCount').value)||200);
+  const bait=Math.max(0,parseInt(document.getElementById('baitCount').value)||0);
   const vest=document.getElementById('vestToggle').checked;
   const potion=document.getElementById('potionToggle').checked;
   const roleV=+document.getElementById('roleSlider').value;
@@ -491,27 +510,43 @@ function calc(){
   const bpv=parseFloat(document.getElementById('baitPriceVal').value)||0;
   const baitCost=baitMode==='perWL'?(bpv>0?bait/bpv:0):bait*bpv;
 
-  // fish lb (avg/min/max)
-  const fpv=parseFloat(document.getElementById('fishPriceVal').value)||0;
-  let lbAvg=0,lbMin=0,lbMax=0;
-  FISH.forEach(d=>{lbAvg+=d.avg*scale*sizeMult;lbMin+=d.min*scale*sizeMult;lbMax+=d.max*scale*sizeMult;});
-  const fishIncAvg=fpv>0?lbAvg/fpv:0, fishIncMin=fpv>0?lbMin/fpv:0, fishIncMax=fpv>0?lbMax/fpv:0;
+  const k=scale; // jumlah sesi 200-bait setara
 
-  // item income avg/min/max (skip NFS)
-  let itemIncAvg=0,itemIncMin=0,itemIncMax=0,itemCnt=0;
+  // ===== fish lb: proyeksi CI gabungan (varians dijumlah antar-ikan) =====
+  const fpv=parseFloat(document.getElementById('fishPriceVal').value)||0;
+  let lbExp=0, lbVar=0;
+  FISH.forEach(d=>{
+    lbExp += d.mean*k*sizeMult;
+    lbVar += (d.sd*Math.sqrt(k)*sizeMult)**2; // varians total per ikan, dijumlah
+  });
+  const lbSd=Math.sqrt(lbVar);
+  const lbLo=Math.max(0,lbExp-Z90*lbSd), lbHi=lbExp+Z90*lbSd;
+  const lbAvg=lbExp; // alias kompat
+  const fishIncAvg=fpv>0?lbExp/fpv:0, fishIncMin=fpv>0?lbLo/fpv:0, fishIncMax=fpv>0?lbHi/fpv:0;
+
+  // ===== item income: proyeksi CI gabungan (skip NFS) =====
+  let itemIncExp=0, itemIncVar=0, itemCnt=0;
   ITEMS.forEach(d=>{
-    itemCnt+=d.avg*scale;
+    itemCnt+=d.mean*k;
     if(nfs[d.pid])return;
     const pr=parseFloat(document.getElementById(d.pid)?.value)||0;
-    itemIncAvg+=d.avg*scale*pr; itemIncMin+=d.min*scale*pr; itemIncMax+=d.max*scale*pr;
+    itemIncExp += d.mean*k*pr;
+    itemIncVar += (d.sd*Math.sqrt(k)*pr)**2;
   });
+  const itemIncSd=Math.sqrt(itemIncVar);
+  const itemIncAvg=itemIncExp;
+  const itemIncMin=Math.max(0,itemIncExp-Z90*itemIncSd), itemIncMax=itemIncExp+Z90*itemIncSd;
 
+  // ===== net: gabung varians ikan+item (independen) =====
   const revAvg=fishIncAvg+itemIncAvg;
   const netAvg=revAvg-baitCost;
-  const netMin=(fishIncMin+itemIncMin)-baitCost;
-  const netMax=(fishIncMax+itemIncMax)-baitCost;
+  const revSd=Math.sqrt((fpv>0?(lbSd/fpv)**2:0)+itemIncSd**2);
+  const netLo=(revAvg-Z90*revSd)-baitCost;
+  const netHi=(revAvg+Z90*revSd)-baitCost;
   const roi=baitCost>0?(netAvg/baitCost*100):0;
-  const ppb=netAvg/bait;
+  const ppb=bait>0?netAvg/bait:0;
+  // presisi relatif gabungan (CV portfolio) → untuk indikator confidence
+  const portCV=revAvg>0?revSd/revAvg:0;
 
   // ===== RENDER =====
   document.getElementById('baitLabel').textContent='per '+bait.toLocaleString()+' bait';
@@ -530,11 +565,14 @@ function calc(){
   ppbEl.textContent=fwl(ppb);
   ppbEl.style.color=ppb>=0?'var(--accent)':'var(--red)';
 
-  // scenario
+  // scenario — CI 90% (menyempit seiring bait naik)
   const scW=document.getElementById('scWorst'), scE=document.getElementById('scExp'), scB=document.getElementById('scBest');
-  scW.textContent=fwl(netMin); scW.style.color=netMin>=0?'var(--text)':'var(--red)';
+  scW.textContent=fwl(netLo); scW.style.color=netLo>=0?'var(--text)':'var(--red)';
   scE.textContent=fwl(netAvg); scE.style.color=netAvg>=0?'var(--text)':'var(--red)';
-  scB.textContent=fwl(netMax); scB.style.color=netMax>=0?'var(--text)':'var(--red)';
+  scB.textContent=fwl(netHi); scB.style.color=netHi>=0?'var(--text)':'var(--red)';
+  document.querySelector('.scen-card.worst .scen-sub').textContent='CI 90% bawah';
+  document.querySelector('.scen-card.best .scen-sub').textContent='CI 90% atas';
+  document.querySelector('.scen-card.exp .scen-sub').textContent='±'+f1(portCV*100)+'% presisi';
 
   // stat cards
   document.getElementById('totLb').textContent=f0(lbAvg)+' lb';
@@ -569,40 +607,42 @@ function calc(){
   chips.push({t:'size ×'+sizeMult.toFixed(3),c:'gr'});
   document.getElementById('chipsBar').innerHTML=chips.map(c=>`<span class="chip ${c.c}">${c.t}</span>`).join('');
 
-  // fish rows
-  const maxF=Math.max(...FISH.map(d=>d.avg));
+  // fish rows — pakai proyeksi CI per ikan
+  const maxF=Math.max(...FISH.map(d=>d.mean));
   document.getElementById('fishRows').innerHTML=FISH.map(d=>{
-    const a=d.avg*scale*sizeMult, mn=d.min*scale*sizeMult, mx=d.max*scale*sizeMult;
-    const pct=(d.avg/TOT_AVG*100).toFixed(1);
-    const bw=(d.avg/maxF*100).toFixed(1);
+    const p=project(d,k);
+    const a=p.exp*sizeMult, lo=p.lo*sizeMult, hi=p.hi*sizeMult;
+    const pct=(d.mean/TOT_AVG*100).toFixed(1);
+    const bw=(d.mean/maxF*100).toFixed(1);
     const wl=fpv>0?fwl(a/fpv):'—';
     return `<div class="lrow">
       <div><div class="lname"><span class="dot df"></span>${d.name} ${cvBadge(d.cv)}</div><div class="minibar"><div class="minibar-f bf" style="width:${bw}%"></div></div></div>
-      <div class="range">${f0(mn)} ~ <b>${f0(a)}</b> ~ ${f0(mx)}</div>
+      <div class="range">${f0(lo)} ~ <b>${f0(a)}</b> ~ ${f0(hi)}</div>
       <div class="lpct">${pct}%</div>
       <div class="lwl">${wl}</div>
     </div>`;
   }).join('');
-  document.getElementById('ttFishLb').textContent=f0(lbAvg)+' lb';
-  document.getElementById('ttFishWl').textContent=fpv>0?fwl(lbAvg/fpv):'—';
+  document.getElementById('ttFishLb').textContent=f0(lbExp)+' lb';
+  document.getElementById('ttFishWl').textContent=fpv>0?fwl(lbExp/fpv):'—';
 
-  // item rows
-  const maxI=Math.max(...ITEMS.map(d=>d.avg));
+  // item rows — pakai proyeksi CI per item
+  const maxI=Math.max(...ITEMS.map(d=>d.mean));
   document.getElementById('itemRows').innerHTML=ITEMS.map(d=>{
-    const a=d.avg*scale, mn=d.min*scale, mx=d.max*scale;
-    const pct=(d.avg/TOT_AVG*100).toFixed(2);
-    const bw=(d.avg/maxI*100).toFixed(1);
+    const p=project(d,k);
+    const a=p.exp, lo=p.lo, hi=p.hi;
+    const pct=(d.mean/TOT_AVG*100).toFixed(2);
+    const bw=(d.mean/maxI*100).toFixed(1);
     const off=nfs[d.pid];
     const pr=parseFloat(document.getElementById(d.pid)?.value)||0;
-    const wl=off?'<span class="nfs-tag">NFS</span>':fwl(a*pr);
+    const wl=off?'<span class="nfs-tag">NFS</span>':(pr>0?fwl(a*pr):'<span style="color:var(--text3)">0</span>');
     let badge='';
     if(d.type==='role')badge=`<span class="badge bd-role">role 9+</span>`;
     if(d.type==='perfect')badge=`<span class="badge bd-perfect">perfect</span>`;
     if(d.type==='2set')badge=`<span class="badge bd-2set">2 set</span>`;
     if(d.type==='rare')badge=`<span class="badge" style="background:rgba(157,107,255,0.12);border:1px solid rgba(157,107,255,0.3);color:var(--purple);">ultra rare</span>`;
     const rangeTxt = d.rare
-      ? `0 ~ <b>~${f1(a)}</b> ~ ${f1(mx)}`
-      : `${f0(mn)} ~ <b>${f1(a)}</b> ~ ${f0(mx)}`;
+      ? `0 ~ <b>~${f1(a)}</b> ~ ${f1(hi)}`
+      : `${f1(lo)} ~ <b>${f1(a)}</b> ~ ${f1(hi)}`;
     return `<div class="lrow" style="${off?'opacity:0.4;':''}">
       <div><div class="lname"><span class="dot di"></span>${d.name} ${badge} ${cvBadge(d.cv)}</div><div class="minibar"><div class="minibar-f bi" style="width:${off?0:bw}%"></div></div></div>
       <div class="range gld">${rangeTxt}</div>
@@ -632,10 +672,10 @@ function calc(){
   document.getElementById('legend').innerHTML=
     `<span class="lg-item"><span class="lg-sw" style="background:var(--accent)"></span>ikan (lb)</span>`+
     `<span class="lg-item"><span class="lg-sw" style="background:var(--gold)"></span>item (qty)</span>`+
-    `<span class="lg-item"><span class="lg-sw" style="background:var(--green)"></span>stabil CV&lt;15%</span>`+
-    `<span class="lg-item"><span class="lg-sw" style="background:var(--gold)"></span>sedang CV&lt;40%</span>`+
-    `<span class="lg-item"><span class="lg-sw" style="background:var(--red)"></span>volatil CV≥40%</span>`+
-    `<span class="lg-item">Data: 5×200 bait · item baru 2 set · Whizmo est. rule-of-three</span>`;
+    `<span class="lg-item"><span class="lg-sw" style="background:var(--green)"></span>stabil</span>`+
+    `<span class="lg-item"><span class="lg-sw" style="background:var(--gold)"></span>sedang</span>`+
+    `<span class="lg-item"><span class="lg-sw" style="background:var(--red)"></span>volatil</span>`+
+    `<span class="lg-item">Model: Σ sesi iid · CI 90% (±1.645σ√k) · presisi naik seiring bait · Whizmo rule-of-three</span>`;
 }
 
 // INIT
