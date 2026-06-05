@@ -576,7 +576,7 @@ function calc(){
 
   // stat cards
   document.getElementById('totLb').textContent=f0(lbAvg)+' lb';
-  document.getElementById('totItem').textContent=f1(itemCnt);
+  document.getElementById('totItem').textContent=f0(itemCnt);
   document.getElementById('totRev').textContent=fwl(revAvg);
   document.getElementById('baitCost').textContent=fwl(baitCost);
 
@@ -585,7 +585,7 @@ function calc(){
   document.getElementById('fishIncSub').textContent=f0(lbAvg)+' lb';
   document.getElementById('itemInc').textContent=fwl(itemIncAvg);
   const nfsCount=Object.values(nfs).filter(Boolean).length;
-  document.getElementById('itemIncSub').textContent=f1(itemCnt)+' item'+(nfsCount?' · '+nfsCount+' NFS':'');
+  document.getElementById('itemIncSub').textContent=f0(itemCnt)+' item'+(nfsCount?' · '+nfsCount+' NFS':'');
 
   // gems
   const gc=document.getElementById('gemCard');
@@ -641,8 +641,8 @@ function calc(){
     if(d.type==='2set')badge=`<span class="badge bd-2set">2 set</span>`;
     if(d.type==='rare')badge=`<span class="badge" style="background:rgba(157,107,255,0.12);border:1px solid rgba(157,107,255,0.3);color:var(--purple);">ultra rare</span>`;
     const rangeTxt = d.rare
-      ? `0 ~ <b>~${f1(a)}</b> ~ ${f1(hi)}`
-      : `${f1(lo)} ~ <b>${f1(a)}</b> ~ ${f1(hi)}`;
+      ? `0 ~ <b>~${f0(a)}</b> ~ ${f0(hi)}`
+      : `${f0(lo)} ~ <b>${f0(a)}</b> ~ ${f0(hi)}`;
     return `<div class="lrow" style="${off?'opacity:0.4;':''}">
       <div><div class="lname"><span class="dot di"></span>${d.name} ${badge} ${cvBadge(d.cv)}</div><div class="minibar"><div class="minibar-f bi" style="width:${off?0:bw}%"></div></div></div>
       <div class="range gld">${rangeTxt}</div>
